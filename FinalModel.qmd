@@ -9,6 +9,9 @@ date: last-modified
 format:
   html:
     code-fold: true
+    toc: true
+    toc-depth: 2
+    toc-location: left
     include-in-header:
       text: |
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,6 +50,7 @@ We recommend piloting the model for the next budget cycle by using it to shortli
 We assembled crash records, streetlight and pole inventories, arterial roads, SEPTA bus stops, and ACS tract data for Philadelphia. All layers were projected to a feet-based coordinate system so distances are measured consistently, and each crash was flagged as pedestrian-involved, dark, speeding related, or fatal/serious injury. Our outcome is the count of pedestrian crashes in the dark per grid cell per year
 
 ```{r}
+#| output: false 
 # Data: crashes (primary) + street poles + ACS + arterials + SEPTA bus stops
 # Unit: ~1,000 ft fishnet cell x year | Outcome: count of pedestrian crashes in the dark
 # Train: outcome years 2021-2023 | Test (out-of-time): 2024
@@ -310,7 +314,7 @@ f_light  <- update(f_street, . ~ . + log(light_nn3) +
                                      log1p(day_ped_lag1):log(light_nn3)) # walkers far from lights
 f_lean   <- update(f_light,  . ~ . + pct_noveh)                         # car-free households
 
-# FULL model (all 20 features): kept only as the "tried and dropped" comparison. This is just to test what the results would be. 
+# FULL model (all 20 features): kept only as the "tried and dropped" comparison. This is just to test what the results would be.
 f_full <- dark_ped ~ log1p(dark_ped_lag1) + log1p(day_ped_lag1) + log1p(all_crash_lag1) +
   dark_ped_prior_mean + log(dark_ped_nn3) +
   log1p(dark_all_lag1) + log1p(speed_lag1) + log1p(ksi_lag1) +
@@ -321,8 +325,6 @@ f_full <- dark_ped ~ log1p(dark_ped_lag1) + log1p(day_ped_lag1) + log1p(all_cras
 ```
 
 ### Fit models
-
-The `lean` model is the final one.
 
 ```{r}
 models <- list(hist   = glm(f_hist,   family = poisson, data = train),
@@ -344,6 +346,8 @@ exp(coef(m_pois))                               # rate ratios
 sum(residuals(m_pois, type = "pearson")^2) / df.residual(m_pois)   # overdispersion
 1 - m_pois$deviance / m_pois$null.deviance    # deviance explained (pseudo-R2)
 ```
+
+# Evaluating the Model
 
 ## 9. Evaluation on 2024
 
@@ -407,7 +411,28 @@ sum(test$pred_ols < 0)                          # negative predictions from OLS
 sum(test$pred_pois); sum(test$dark_ped)         # predicted vs actual 2024 total
 ```
 
-## 10. Spatial Cross-Validation
+## 10. Predicted vs. Actual 2024
+
+```{r}
+test_sf <- fishnet |> inner_join(test, by = "cell_id") |>
+  mutate(error = dark_ped - pred_pois)            # > 0 = under-predicted
+
+pred_map <- test_sf |>
+  select(Actual = dark_ped, Predicted = pred_pois) |>
+  pivot_longer(c(Actual, Predicted)) |>
+  ggplot() +
+  geom_sf(aes(fill = value), color = NA) +
+  scale_fill_viridis_c(option = "magma", trans = "sqrt") +
+  facet_wrap(~ name) +
+  labs(title = "Pedestrian crashes after dark per cell, 2024", fill = "Crashes") +
+  theme_void()
+
+pred_map
+```
+
+This side-by-side figure shows that the model reproduces the main geography of 2024 dark pedestrian crashes with high-risk areas being in the same general parts of the city. It is less precise at the level of individual cells, which is why we recommend using it for prioritization rather than point forecasts
+
+## 11. Spatial Cross-Validation
 
 ```{r}
 # Leave one ~1-mile tile out (final model, training years)
@@ -425,18 +450,16 @@ ggplot(logo, aes(mean_actual, MAE)) + geom_point() +
 
 The graph above shows that the model generalizes evenly to places it hasn't seen.
 
-## 11. Moran's $I$ on 2024 Errors
-
-Based on this, it looks like our errors are **not** spatially autocorrelated
+## 12. Moran's $I$ on 2024 Errors
 
 ```{r}
-test_sf <- fishnet |> inner_join(test, by = "cell_id") |>
-  mutate(error = dark_ped - pred_pois)            # > 0 = under-predicted
 lw <- nb2listw(poly2nb(test_sf, queen = TRUE), style = "W", zero.policy = TRUE)
 moran.test(test_sf$error, lw, zero.policy = TRUE)
 ```
 
-## 12. Who Wins and Who Loses
+Based on this, it looks like our errors are **not** spatially autocorrelated
+
+## 13. Who Wins and Who Loses
 
 Because the model would be used to direct public resources, we checked who would benefit from this. For groups defined by income, race, lighting, and crash history, we compared each group's share of actual crashes with its share of top-ranked cells and measured prediction errors
 
@@ -466,33 +489,38 @@ summarise_group <- function(df, grp) {
 }
 ```
 
-### By income
+### Results by group
+
+::: {.panel-tabset}
+
+#### By income
 
 ```{r}
 summarise_group(fairness, inc_group)     # NA row = tracts with no income estimate
 ```
 
-### By race
+#### By race
 
 ```{r}
 summarise_group(fairness, race_group)
 ```
 
-### By lighting
+#### By lighting
 
-1 = farthest from lights
-
-4 = closest to lights
+- 1 = farthest from lights
+- 4 = closest to lights
 
 ```{r}
 summarise_group(fairness, light_group)
 ```
 
-### By crash history
+#### By crash history
 
 ```{r}
 summarise_group(fairness, history)
 ```
+
+:::
 
 ### Error map
 
@@ -506,24 +534,6 @@ ggplot(test_sf) +
 
 From this figure, the under-predicted areas shown in red on the error map are where the model is most likely to miss a need.
 
-## 13. Predicted vs. Actual 2024
-
-```{r}
-pred_map <- test_sf |>
-  select(Actual = dark_ped, Predicted = pred_pois) |>
-  pivot_longer(c(Actual, Predicted)) |>
-  ggplot() +
-  geom_sf(aes(fill = value), color = NA) +
-  scale_fill_viridis_c(option = "magma", trans = "sqrt") +
-  facet_wrap(~ name) +
-  labs(title = "Pedestrian crashes after dark per cell, 2024", fill = "Crashes") +
-  theme_void()
-
-pred_map
-```
-
-This side-by-side figure shows that the model reproduces the main geography of 2024 dark pedestrian crashes with high-risk areas being in the same general parts of the city. It is less precise at the level of individual cells, which is why we recommend using it for prioritization rather than point forecasts
-
 # Limitations & Safeguards
 
 Our project is not without limitations. First, the dataset of reported crashes does not include near misses and unreported crashes. As such, places where crashes are more likely to be reported and recorded may appear riskier than they are. Second, the model's short training window of 2021 to 2023 may not hold up through changes in travel decisions, street design, or enforcement patterns. Lastly, the advantage over looking at past hotspots is modest at best for small budgets.
@@ -532,14 +542,14 @@ For safeguards, we ensured that there was no data leakage by separating the trai
 
 # Group Statement
 
-## Michael
+### Michael
 
 I contributed to the data gathering and code
 
-## Isaac
+### Isaac
 
 I contributed to the executive summary, quarto write-up, and wrote the slides
 
-## Nathan
+### Nathan
 
 I did data gathering and wrote the slides

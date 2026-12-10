@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Michael Pincus">
+<meta name="author" content="Isaac Tan">
+<meta name="author" content="Nathan Leroy">
+<meta name="dcterms.date" content="2026-12-10">
+
+<title>Dark Pedestrian Crash Model</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="FinalModel_files/libs/clipboard/clipboard.min.js"></script>
+<script src="FinalModel_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="FinalModel_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="FinalModel_files/libs/quarto-html/popper.min.js"></script>
+<script src="FinalModel_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="FinalModel_files/libs/quarto-html/anchor.min.js"></script>
+<link href="FinalModel_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="FinalModel_files/libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="FinalModel_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="FinalModel_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="FinalModel_files/libs/bootstrap/bootstrap-917079515d91bccb85b543faf8aa8bb6.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,700;1,400&amp;family=Roboto+Serif:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Roboto', sans-serif; }
+  h1, h2, h3, h4, h5, h6, .title, .subtitle { font-family: 'Roboto Serif', serif; }
+  h1 { font-weight: 900; }
+  h2 { font-weight: 800; }
+  h3 { font-weight: 700; }
+  .subtitle { font-weight: 400; }
+</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article toc-left">
+<div id="quarto-sidebar-toc-left" class="sidebar toc-left">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul class="collapse">
+  <li><a href="#executive-summary" id="toc-executive-summary" class="nav-link active" data-scroll-target="#executive-summary">Executive Summary</a></li>
+  <li><a href="#exploratory-analysis-data-decisions" id="toc-exploratory-analysis-data-decisions" class="nav-link" data-scroll-target="#exploratory-analysis-data-decisions">Exploratory Analysis &amp; Data Decisions</a>
+  <ul class="collapse">
+  <li><a href="#fishnet-and-spatial-cv-tiles" id="toc-fishnet-and-spatial-cv-tiles" class="nav-link" data-scroll-target="#fishnet-and-spatial-cv-tiles">1. Fishnet and Spatial CV Tiles</a></li>
+  <li><a href="#streetlights" id="toc-streetlights" class="nav-link" data-scroll-target="#streetlights">2. Streetlights</a></li>
+  <li><a href="#acs" id="toc-acs" class="nav-link" data-scroll-target="#acs">3. ACS</a></li>
+  <li><a href="#arterials" id="toc-arterials" class="nav-link" data-scroll-target="#arterials">4. Arterials</a></li>
+  <li><a href="#septa-bus-stops" id="toc-septa-bus-stops" class="nav-link" data-scroll-target="#septa-bus-stops">5. SEPTA Bus Stops</a></li>
+  <li><a href="#crash-counts-per-cell-year" id="toc-crash-counts-per-cell-year" class="nav-link" data-scroll-target="#crash-counts-per-cell-year">6. Crash Counts per Cell-Year</a></li>
+  <li><a href="#temporal-lags-and-spatial-lag" id="toc-temporal-lags-and-spatial-lag" class="nav-link" data-scroll-target="#temporal-lags-and-spatial-lag">7. Temporal Lags and Spatial Lag</a></li>
+  </ul></li>
+  <li><a href="#building-models" id="toc-building-models" class="nav-link" data-scroll-target="#building-models">Building Models</a>
+  <ul class="collapse">
+  <li><a href="#models" id="toc-models" class="nav-link" data-scroll-target="#models">8. Models</a></li>
+  </ul></li>
+  <li><a href="#evaluating-the-model" id="toc-evaluating-the-model" class="nav-link" data-scroll-target="#evaluating-the-model">Evaluating the Model</a>
+  <ul class="collapse">
+  <li><a href="#evaluation-on-2024" id="toc-evaluation-on-2024" class="nav-link" data-scroll-target="#evaluation-on-2024">9. Evaluation on 2024</a></li>
+  <li><a href="#predicted-vs.-actual-2024" id="toc-predicted-vs.-actual-2024" class="nav-link" data-scroll-target="#predicted-vs.-actual-2024">10. Predicted vs.&nbsp;Actual 2024</a></li>
+  <li><a href="#spatial-cross-validation" id="toc-spatial-cross-validation" class="nav-link" data-scroll-target="#spatial-cross-validation">11. Spatial Cross-Validation</a></li>
+  <li><a href="#morans-i-on-2024-errors" id="toc-morans-i-on-2024-errors" class="nav-link" data-scroll-target="#morans-i-on-2024-errors">12. Moran’s <span class="math inline">\(I\)</span> on 2024 Errors</a></li>
+  <li><a href="#who-wins-and-who-loses" id="toc-who-wins-and-who-loses" class="nav-link" data-scroll-target="#who-wins-and-who-loses">13. Who Wins and Who Loses</a></li>
+  </ul></li>
+  <li><a href="#limitations-safeguards" id="toc-limitations-safeguards" class="nav-link" data-scroll-target="#limitations-safeguards">Limitations &amp; Safeguards</a></li>
+  <li><a href="#group-statement" id="toc-group-statement" class="nav-link" data-scroll-target="#group-statement">Group Statement</a></li>
+  </ul>
+</nav>
+</div>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+</div>
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Dark Pedestrian Crash Model</h1>
+<p class="subtitle lead">MUSA 5080 · Final Assignment</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Authors</div>
+    <div class="quarto-title-meta-contents">
+             <p>Michael Pincus </p>
+             <p>Isaac Tan </p>
+             <p>Nathan Leroy </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">December 10, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="executive-summary" class="level1">
+<h1>Executive Summary</h1>
+<p>The model we have built predicts potential traffic accidents that happen after dark in Philadelphia. Adopting this model would change how the city government decides where to spend its budget on nighttime pedestrian safety. Instead of reacting to where crashes have already clustered (hotspot analysis), city officials could use the model outputs to rank every part of Philadelphia by how many pedestrian crashes after dark it is likely to see next year. They can then direct lighting repairs, crossing upgrades, and enforcement to the places at the highest risk.</p>
+<p>The model we built utilizes public data, such as past crash records, streetlight and pole inventories, arterial roads, SEPTA bus stops, and the ACS commuting and car-ownership data. This input data can be refreshed each year as new crash data or updated streetlight inventories are added to the database.</p>
+<p>The model was trained on crashes from 2021 to 2023, and then it was tested by predicting the 2024 outcomes. This was then referenced to the 2024 ground truth to see how many of 2024’s dark pedestrian crashes fell inside the cells the model ranked highest. The city of Philadelphia was divided into roughly 1,000 foot grid cells, and the results depend on the budget cut-off set. For the:</p>
+<ol type="1">
+<li>Top 2% of cells (about 3 square miles): 15.4% of crashes, versus 13.2% for a list of past hotspots and about 2% for random selection</li>
+<li>Top 5% of cells (about 7.6 square miles): 29.1%, versus 27.9% for past hotspots and about 5% at random</li>
+<li>Top 10% of cells (about 15 square miles): 50.2%, versus 41.3% for past hotspots and about 10% at random</li>
+</ol>
+<p>From these results, the model is about 5 times better than chance at every budget. It also has a slight edge over simply re-targeting past hotpots, but this advantage grows as the budget increases. The model is able to do so because it combines each cell’s crash record and its distance to dark pedestrian crashes with the amount of daytime pedestrian activity, overall traffic crashes, arterial road length, bus stop density, the share of car-free households, and how far the cell is to the nearest streetlight. It also tests whether places with many walkers and sparse lighting are especially dangerous.</p>
+<p>The City of Philadelphia officials should treat the output as a prioritization tool for their resources. While this model predicts where crashes are likely to happen, it cannot fully replace the engineering review of specific intersections. Its edge over past hotspots is modest at small budgets, so the case for adoption is strongest for programs that can cover meaningful areas, such as citywide lighting audits or multi-year capital plans.</p>
+<p>We recommend piloting the model for the next budget cycle by using it to shortlist cell areas for lighting and crossing investments and to track whether treated cells see fewer dark pedestrian crashes.</p>
+</section>
+<section id="exploratory-analysis-data-decisions" class="level1">
+<h1>Exploratory Analysis &amp; Data Decisions</h1>
+<p>We assembled crash records, streetlight and pole inventories, arterial roads, SEPTA bus stops, and ACS tract data for Philadelphia. All layers were projected to a feet-based coordinate system so distances are measured consistently, and each crash was flagged as pedestrian-involved, dark, speeding related, or fatal/serious injury. Our outcome is the count of pedestrian crashes in the dark per grid cell per year</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Data: crashes (primary) + street poles + ACS + arterials + SEPTA bus stops</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Unit: ~1,000 ft fishnet cell x year | Outcome: count of pedestrian crashes in the dark</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Train: outcome years 2021-2023 | Test (out-of-time): 2024</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Needs a Census API key for tidycensus.</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(sf)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(FNN)        <span class="co"># k-nearest-neighbor distances</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(spdep)      <span class="co"># Moran's I</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidycensus) <span class="co"># ACS</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>philly <span class="ot">&lt;-</span> <span class="fu">st_read</span>(<span class="st">'philly.geojson'</span>)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>crashes <span class="ot">&lt;-</span> <span class="fu">st_read</span>(<span class="st">'crashes.geojson'</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>bus_stops <span class="ot">&lt;-</span> <span class="fu">st_read</span>(<span class="st">'bus_stops.geojson'</span>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>arterials <span class="ot">&lt;-</span> <span class="fu">st_read</span>(<span class="st">'arterials.geojson'</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>crs_ft    <span class="ot">&lt;-</span> <span class="dv">2272</span>   <span class="co"># PA State Plane South, feet</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>cell_size <span class="ot">&lt;-</span> <span class="dv">1000</span>   <span class="co"># feet</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>is_yes <span class="ot">&lt;-</span> <span class="cf">function</span>(x) x <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="st">"1"</span>, <span class="st">"Y"</span>, <span class="st">"Yes"</span>)</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>philly  <span class="ot">&lt;-</span> <span class="fu">st_transform</span>(philly, crs_ft)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>crashes <span class="ot">&lt;-</span> <span class="fu">st_transform</span>(crashes, crs_ft) <span class="sc">|&gt;</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">ped   =</span> <span class="fu">is_yes</span>(pedestrian),</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>         <span class="at">dark  =</span> <span class="fu">is_yes</span>(illumination_dark),</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>         <span class="at">speed =</span> <span class="fu">is_yes</span>(speeding_related),</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>         <span class="at">ksi   =</span> <span class="fu">is_yes</span>(fatal_or_susp_serious_inj))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<section id="fishnet-and-spatial-cv-tiles" class="level2">
+<h2 class="anchored" data-anchor-id="fishnet-and-spatial-cv-tiles">1. Fishnet and Spatial CV Tiles</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>fishnet <span class="ot">&lt;-</span> <span class="fu">st_sf</span>(<span class="at">geometry =</span> <span class="fu">st_make_grid</span>(philly, <span class="at">cellsize =</span> cell_size, <span class="at">square =</span> <span class="cn">TRUE</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_filter</span>(philly) <span class="sc">|&gt;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">cell_id =</span> <span class="fu">row_number</span>())</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>cell_centroids <span class="ot">&lt;-</span> <span class="fu">st_centroid</span>(fishnet)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: st_centroid assumes attributes are constant over geometries</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>centroid_xy    <span class="ot">&lt;-</span> <span class="fu">st_coordinates</span>(cell_centroids)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>tiles <span class="ot">&lt;-</span> <span class="fu">st_sf</span>(<span class="at">geometry =</span> <span class="fu">st_make_grid</span>(philly, <span class="at">cellsize =</span> <span class="dv">5280</span>, <span class="at">square =</span> <span class="cn">TRUE</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">tile_id =</span> <span class="fu">row_number</span>())</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>cell_tile <span class="ot">&lt;-</span> cell_centroids <span class="sc">|&gt;</span> <span class="fu">st_join</span>(tiles) <span class="sc">|&gt;</span> <span class="fu">st_drop_geometry</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+<section id="streetlights" class="level2">
+<h2 class="anchored" data-anchor-id="streetlights">2. Streetlights</h2>
+<section id="load-and-filter-poles" class="level3">
+<h3 class="anchored" data-anchor-id="load-and-filter-poles">Load and filter poles</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>poles <span class="ot">&lt;-</span> <span class="fu">st_read</span>(<span class="st">"https://hub.arcgis.com/api/v3/datasets/9059a7546b6a4d658bef9ce9c84e4b03_0/downloads/data?format=geojson&amp;spatialRefId=4326&amp;where=1%3D1"</span>,</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>                 <span class="at">quiet =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_transform</span>(crs_ft)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Pole types that hold signals, signs, cameras, wires or equipment, not streetlights</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>not_lights <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"SNP"</span>, <span class="st">"C13"</span>, <span class="st">"C20"</span>, <span class="st">"D30"</span>, <span class="st">"TCB"</span>, <span class="st">"TP"</span>, <span class="st">"RLP"</span>, <span class="st">"SWP"</span>, <span class="st">"RP"</span>, <span class="st">"AASP"</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>lights <span class="ot">&lt;-</span> poles <span class="sc">|&gt;</span> <span class="fu">filter</span>(<span class="sc">!</span>type <span class="sc">%in%</span> not_lights)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(lights)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 154912</code></pre>
+</div>
+</div>
+</section>
+<section id="distance-from-pedestrian-crashes-to-streetlights" class="level3">
+<h3 class="anchored" data-anchor-id="distance-from-pedestrian-crashes-to-streetlights">Distance from pedestrian crashes to streetlights</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Exploratory check: are dark ped crashes farther from lights than daylight ones?</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>ped_pts <span class="ot">&lt;-</span> crashes <span class="sc">|&gt;</span> <span class="fu">filter</span>(ped)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>ped_pts<span class="sc">$</span>dist_to_light <span class="ot">&lt;-</span> <span class="fu">get.knnx</span>(<span class="fu">st_coordinates</span>(lights), <span class="fu">st_coordinates</span>(ped_pts), <span class="at">k =</span> <span class="dv">1</span>)<span class="sc">$</span>nn.dist[, <span class="dv">1</span>]</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>ped_pts <span class="sc">|&gt;</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_drop_geometry</span>() <span class="sc">|&gt;</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(dark) <span class="sc">|&gt;</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">n =</span> <span class="fu">n</span>(), <span class="at">median_ft =</span> <span class="fu">median</span>(dist_to_light), <span class="at">mean_ft =</span> <span class="fu">mean</span>(dist_to_light),</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>            <span class="at">share_over_150ft =</span> <span class="fu">mean</span>(dist_to_light <span class="sc">&gt;</span> <span class="dv">150</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 5
+  dark      n median_ft mean_ft share_over_150ft
+  &lt;lgl&gt; &lt;int&gt;     &lt;dbl&gt;   &lt;dbl&gt;            &lt;dbl&gt;
+1 FALSE  3203      35.5    40.2          0.00781
+2 TRUE   1924      35.8    41.9          0.00832</code></pre>
+</div>
+</div>
+</section>
+<section id="streetlight-features" class="level3">
+<h3 class="anchored" data-anchor-id="streetlight-features">Streetlight features</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>light_counts <span class="ot">&lt;-</span> lights <span class="sc">|&gt;</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_join</span>(fishnet[<span class="st">"cell_id"</span>], <span class="at">join =</span> st_within) <span class="sc">|&gt;</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_drop_geometry</span>() <span class="sc">|&gt;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(cell_id)) <span class="sc">|&gt;</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(cell_id, <span class="at">name =</span> <span class="st">"light_count"</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>light_feats <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">cell_id =</span> fishnet<span class="sc">$</span>cell_id,</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>                      <span class="at">light_nn3 =</span> <span class="fu">rowMeans</span>(<span class="fu">get.knnx</span>(<span class="fu">st_coordinates</span>(lights), centroid_xy, <span class="at">k =</span> <span class="dv">3</span>)<span class="sc">$</span>nn.dist)) <span class="sc">|&gt;</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(light_counts, <span class="at">by =</span> <span class="st">"cell_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">light_count =</span> <span class="fu">replace_na</span>(light_count, <span class="dv">0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+</section>
+<section id="acs" class="level2">
+<h2 class="anchored" data-anchor-id="acs">3. ACS</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tract -&gt; cell; cells in water/parks take the nearest tract</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="co"># VERIFY: load_variables(2023, "acs5") |&gt; filter(str_detect(name, "B08302"))</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="co"># _002 = "12:00 a.m. to 4:59 a.m.", _015 = "4:00 p.m. to 11:59 p.m."</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>acs_vars <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">pop        =</span> <span class="st">"B01003_001"</span>,</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>              <span class="at">hh_total   =</span> <span class="st">"B08201_001"</span>, <span class="at">hh_noveh  =</span> <span class="st">"B08201_002"</span>,</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>              <span class="at">wk_total   =</span> <span class="st">"B08302_001"</span>,</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>              <span class="at">wk_night1  =</span> <span class="st">"B08302_002"</span>, <span class="at">wk_night2 =</span> <span class="st">"B08302_015"</span>,</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>              <span class="at">med_inc    =</span> <span class="st">"B19013_001"</span>,</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>              <span class="at">race_total =</span> <span class="st">"B03002_001"</span>, <span class="at">white_nh  =</span> <span class="st">"B03002_003"</span>)</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>acs <span class="ot">&lt;-</span> <span class="fu">get_acs</span>(<span class="at">geography =</span> <span class="st">"tract"</span>, <span class="at">variables =</span> acs_vars, <span class="at">state =</span> <span class="st">"PA"</span>,</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>               <span class="at">county =</span> <span class="st">"Philadelphia"</span>, <span class="at">year =</span> <span class="dv">2023</span>, <span class="at">geometry =</span> <span class="cn">TRUE</span>, <span class="at">output =</span> <span class="st">"wide"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_transform</span>(crs_ft) <span class="sc">|&gt;</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(GEOID,</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>            <span class="at">pct_noveh         =</span> hh_novehE <span class="sc">/</span> hh_totalE,</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>            <span class="at">pct_night_commute =</span> (wk_night1E <span class="sc">+</span> wk_night2E) <span class="sc">/</span> wk_totalE,</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>            <span class="at">pop_dens          =</span> popE <span class="sc">/</span> (<span class="fu">as.numeric</span>(<span class="fu">st_area</span>(geometry)) <span class="sc">/</span> <span class="dv">5280</span><span class="sc">^</span><span class="dv">2</span>),  <span class="co"># per sq mile</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>            <span class="at">med_inc           =</span> med_incE,                       <span class="co"># fairness only, NOT a predictor</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>            <span class="at">pct_nonwhite      =</span> <span class="dv">1</span> <span class="sc">-</span> white_nhE <span class="sc">/</span> race_totalE)    <span class="co"># fairness only, NOT a predictor</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>cell_acs <span class="ot">&lt;-</span> cell_centroids <span class="sc">|&gt;</span></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_join</span>(acs, <span class="at">join =</span> st_nearest_feature) <span class="sc">|&gt;</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_drop_geometry</span>() <span class="sc">|&gt;</span></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">acs_missing =</span> <span class="fu">is.na</span>(pct_noveh) <span class="sc">|</span> <span class="fu">is.na</span>(pct_night_commute),   <span class="co"># parks, airport, etc.</span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>         <span class="co"># Tracts with no households: fill with the city median (no extra flag needed in the lean model)</span></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>         <span class="fu">across</span>(<span class="fu">c</span>(pct_noveh, pct_night_commute), <span class="sc">~</span> <span class="fu">replace_na</span>(.x, <span class="fu">median</span>(.x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>))),</span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>         <span class="at">pop_dens =</span> <span class="fu">replace_na</span>(pop_dens, <span class="dv">0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+<section id="arterials" class="level2">
+<h2 class="anchored" data-anchor-id="arterials">4. Arterials</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Feet of major / minor arterial per cell + distance to nearest</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>arterials <span class="ot">&lt;-</span> arterials <span class="sc">|&gt;</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_transform</span>(crs_ft) <span class="sc">|&gt;</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">art_type =</span> <span class="fu">if_else</span>(<span class="fu">as.character</span>(class) <span class="sc">==</span> <span class="st">"2"</span>, <span class="st">"major"</span>, <span class="st">"minor"</span>))</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(arterials<span class="sc">$</span>art_type)   <span class="co"># sanity check</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+major minor 
+ 4487  4507 </code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>art_len <span class="ot">&lt;-</span> arterials <span class="sc">|&gt;</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(art_type) <span class="sc">|&gt;</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_intersection</span>(fishnet[<span class="st">"cell_id"</span>]) <span class="sc">|&gt;</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">len =</span> <span class="fu">as.numeric</span>(<span class="fu">st_length</span>(geometry))) <span class="sc">|&gt;</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_drop_geometry</span>() <span class="sc">|&gt;</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(cell_id, art_type) <span class="sc">|&gt;</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">ft =</span> <span class="fu">sum</span>(len), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> art_type, <span class="at">values_from =</span> ft, <span class="at">names_prefix =</span> <span class="st">"art_ft_"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: attribute variables are assumed to be spatially constant throughout
+all geometries</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>nearest_art <span class="ot">&lt;-</span> <span class="fu">st_nearest_feature</span>(cell_centroids, arterials)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>road_feats <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">cell_id  =</span> fishnet<span class="sc">$</span>cell_id,</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>                     <span class="at">art_dist =</span> <span class="fu">as.numeric</span>(<span class="fu">st_distance</span>(cell_centroids, arterials[nearest_art, ],</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>                                                       <span class="at">by_element =</span> <span class="cn">TRUE</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(art_len, <span class="at">by =</span> <span class="st">"cell_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(art_ft_major, art_ft_minor), <span class="sc">~</span> <span class="fu">replace_na</span>(.x, <span class="dv">0</span>)),</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>         <span class="at">art_ft =</span> art_ft_major <span class="sc">+</span> art_ft_minor)   <span class="co"># all arterial feet (used in the lean model)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+<section id="septa-bus-stops" class="level2">
+<h2 class="anchored" data-anchor-id="septa-bus-stops">5. SEPTA Bus Stops</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Stops per cell + distance to nearest stop</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">inherits</span>(bus_stops, <span class="st">"sf"</span>)) {</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  bus_stops <span class="ot">&lt;-</span> <span class="fu">st_as_sf</span>(bus_stops, <span class="at">coords =</span> <span class="fu">c</span>(<span class="st">"stop_lon"</span>, <span class="st">"stop_lat"</span>), <span class="at">crs =</span> <span class="dv">4326</span>)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>bus_stops <span class="ot">&lt;-</span> <span class="fu">st_transform</span>(bus_stops, crs_ft)</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>bus_counts <span class="ot">&lt;-</span> bus_stops <span class="sc">|&gt;</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_join</span>(fishnet[<span class="st">"cell_id"</span>], <span class="at">join =</span> st_within) <span class="sc">|&gt;</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_drop_geometry</span>() <span class="sc">|&gt;</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(cell_id)) <span class="sc">|&gt;</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(cell_id, <span class="at">name =</span> <span class="st">"bus_count"</span>)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>bus_feats <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">cell_id  =</span> fishnet<span class="sc">$</span>cell_id,</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>                    <span class="at">bus_dist =</span> <span class="fu">get.knnx</span>(<span class="fu">st_coordinates</span>(bus_stops), centroid_xy, <span class="at">k =</span> <span class="dv">1</span>)<span class="sc">$</span>nn.dist[, <span class="dv">1</span>]) <span class="sc">|&gt;</span></span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(bus_counts, <span class="at">by =</span> <span class="st">"cell_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">bus_count =</span> <span class="fu">replace_na</span>(bus_count, <span class="dv">0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+<section id="crash-counts-per-cell-year" class="level2">
+<h2 class="anchored" data-anchor-id="crash-counts-per-cell-year">6. Crash Counts per Cell-Year</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Full panel (zeros included)</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>crash_counts <span class="ot">&lt;-</span> crashes <span class="sc">|&gt;</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_join</span>(fishnet[<span class="st">"cell_id"</span>], <span class="at">join =</span> st_within) <span class="sc">|&gt;</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_drop_geometry</span>() <span class="sc">|&gt;</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(cell_id)) <span class="sc">|&gt;</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(cell_id, <span class="at">year =</span> crash_year) <span class="sc">|&gt;</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">dark_ped    =</span> <span class="fu">sum</span>(ped <span class="sc">&amp;</span> dark),</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>            <span class="at">day_ped     =</span> <span class="fu">sum</span>(ped <span class="sc">&amp;</span> <span class="sc">!</span>dark),</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>            <span class="at">all_crash   =</span> <span class="fu">n</span>(),</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>            <span class="at">dark_all    =</span> <span class="fu">sum</span>(dark),     <span class="co"># every crash in the dark, any mode</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>            <span class="at">speed_crash =</span> <span class="fu">sum</span>(speed),</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>            <span class="at">ksi_crash   =</span> <span class="fu">sum</span>(ksi),</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>            <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>count_cols <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"dark_ped"</span>, <span class="st">"day_ped"</span>, <span class="st">"all_crash"</span>, <span class="st">"dark_all"</span>, <span class="st">"speed_crash"</span>, <span class="st">"ksi_crash"</span>)</span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>panel <span class="ot">&lt;-</span> <span class="fu">expand_grid</span>(<span class="at">cell_id =</span> fishnet<span class="sc">$</span>cell_id, <span class="at">year =</span> <span class="dv">2020</span><span class="sc">:</span><span class="dv">2024</span>) <span class="sc">|&gt;</span></span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(crash_counts, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"cell_id"</span>, <span class="st">"year"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">all_of</span>(count_cols), <span class="sc">~</span> <span class="fu">replace_na</span>(.x, <span class="dv">0</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+<section id="temporal-lags-and-spatial-lag" class="level2">
+<h2 class="anchored" data-anchor-id="temporal-lags-and-spatial-lag">7. Temporal Lags and Spatial Lag</h2>
+<section id="temporal-lags" class="level3">
+<h3 class="anchored" data-anchor-id="temporal-lags">Temporal lags</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Only past information, so there's no leakage</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>panel <span class="ot">&lt;-</span> panel <span class="sc">|&gt;</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(cell_id, year) <span class="sc">|&gt;</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(cell_id) <span class="sc">|&gt;</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">dark_ped_lag1       =</span> <span class="fu">lag</span>(dark_ped),</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>         <span class="at">day_ped_lag1        =</span> <span class="fu">lag</span>(day_ped),</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>         <span class="at">all_crash_lag1      =</span> <span class="fu">lag</span>(all_crash),</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>         <span class="at">dark_ped_prior_mean =</span> <span class="fu">lag</span>(<span class="fu">cummean</span>(dark_ped)),</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>         <span class="at">dark_all_lag1       =</span> <span class="fu">lag</span>(dark_all),</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>         <span class="at">speed_lag1          =</span> <span class="fu">lag</span>(speed_crash),</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>         <span class="at">ksi_lag1            =</span> <span class="fu">lag</span>(ksi_crash)) <span class="sc">|&gt;</span></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+<section id="distance-to-last-years-dark-pedestrian-crashes" class="level3">
+<h3 class="anchored" data-anchor-id="distance-to-last-years-dark-pedestrian-crashes">Distance to last year’s dark pedestrian crashes</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Distance to last year's 3 nearest dark ped crashes</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>nn_feature <span class="ot">&lt;-</span> <span class="cf">function</span>(yr, <span class="at">k =</span> <span class="dv">3</span>) {</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  pts <span class="ot">&lt;-</span> crashes <span class="sc">|&gt;</span> <span class="fu">filter</span>(ped, dark, crash_year <span class="sc">==</span> yr <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">|&gt;</span> <span class="fu">st_coordinates</span>()</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">cell_id =</span> fishnet<span class="sc">$</span>cell_id, <span class="at">year =</span> yr,</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>         <span class="at">dark_ped_nn3 =</span> <span class="fu">rowMeans</span>(<span class="fu">get.knnx</span>(pts, centroid_xy, <span class="at">k =</span> k)<span class="sc">$</span>nn.dist))</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>nn_feats <span class="ot">&lt;-</span> <span class="fu">map_dfr</span>(<span class="dv">2021</span><span class="sc">:</span><span class="dv">2024</span>, nn_feature)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+</section>
+</section>
+<section id="building-models" class="level1">
+<h1>Building Models</h1>
+<section id="models" class="level2">
+<h2 class="anchored" data-anchor-id="models">8. Models</h2>
+<section id="model-data-and-out-of-time-split" class="level3">
+<h3 class="anchored" data-anchor-id="model-data-and-out-of-time-split">Model data and out-of-time split</h3>
+<p>This block creates the final dataset the model trains on and then splits it into training and test sets by year, temporal cross-validation.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>model_df <span class="ot">&lt;-</span> panel <span class="sc">|&gt;</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(year <span class="sc">&gt;=</span> <span class="dv">2021</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(nn_feats,    <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"cell_id"</span>, <span class="st">"year"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(light_feats, <span class="at">by =</span> <span class="st">"cell_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(cell_acs,    <span class="at">by =</span> <span class="st">"cell_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(road_feats,  <span class="at">by =</span> <span class="st">"cell_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(bus_feats,   <span class="at">by =</span> <span class="st">"cell_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(cell_tile,   <span class="at">by =</span> <span class="st">"cell_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">drop_na</span>(dark_ped_lag1, tile_id)</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a><span class="fu">n_distinct</span>(model_df<span class="sc">$</span>cell_id); <span class="fu">nrow</span>(fishnet)   <span class="co"># should now keep (almost) every cell</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 4225</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 4226</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>train <span class="ot">&lt;-</span> model_df <span class="sc">|&gt;</span> <span class="fu">filter</span>(year <span class="sc">&lt;=</span> <span class="dv">2023</span>)</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>test  <span class="ot">&lt;-</span> model_df <span class="sc">|&gt;</span> <span class="fu">filter</span>(year <span class="sc">==</span> <span class="dv">2024</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+<section id="formulas" class="level3">
+<h3 class="anchored" data-anchor-id="formulas">Formulas</h3>
+<p>This block creates a <code>lean</code> and <code>full</code> model for comparison. The <code>lean</code> model is kept as the final one.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># No year fixed effect (2024 is unseen). Race/income are NOT predictors.</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="co"># LEAN model: one feature per idea, built up in steps so each addition can be judged.</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>f_hist   <span class="ot">&lt;-</span> dark_ped <span class="sc">~</span> dark_ped_prior_mean <span class="sc">+</span> <span class="fu">log</span>(dark_ped_nn3) <span class="sc">+</span>        <span class="co"># where crashes keep happening</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>                       <span class="fu">log1p</span>(day_ped_lag1) <span class="sc">+</span> <span class="fu">log1p</span>(all_crash_lag1)      <span class="co"># pedestrians + traffic</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>f_street <span class="ot">&lt;-</span> <span class="fu">update</span>(f_hist,   . <span class="sc">~</span> . <span class="sc">+</span> <span class="fu">log1p</span>(art_ft) <span class="sc">+</span> <span class="fu">log1p</span>(bus_count))  <span class="co"># big roads, bus stops</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>f_light  <span class="ot">&lt;-</span> <span class="fu">update</span>(f_street, . <span class="sc">~</span> . <span class="sc">+</span> <span class="fu">log</span>(light_nn3) <span class="sc">+</span></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>                                     <span class="fu">log1p</span>(day_ped_lag1)<span class="sc">:</span><span class="fu">log</span>(light_nn3)) <span class="co"># walkers far from lights</span></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>f_lean   <span class="ot">&lt;-</span> <span class="fu">update</span>(f_light,  . <span class="sc">~</span> . <span class="sc">+</span> pct_noveh)                         <span class="co"># car-free households</span></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a><span class="co"># FULL model (all 20 features): kept only as the "tried and dropped" comparison. This is just to test what the results would be.</span></span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>f_full <span class="ot">&lt;-</span> dark_ped <span class="sc">~</span> <span class="fu">log1p</span>(dark_ped_lag1) <span class="sc">+</span> <span class="fu">log1p</span>(day_ped_lag1) <span class="sc">+</span> <span class="fu">log1p</span>(all_crash_lag1) <span class="sc">+</span></span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>  dark_ped_prior_mean <span class="sc">+</span> <span class="fu">log</span>(dark_ped_nn3) <span class="sc">+</span></span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">log1p</span>(dark_all_lag1) <span class="sc">+</span> <span class="fu">log1p</span>(speed_lag1) <span class="sc">+</span> <span class="fu">log1p</span>(ksi_lag1) <span class="sc">+</span></span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">log1p</span>(art_ft_major) <span class="sc">+</span> <span class="fu">log1p</span>(art_ft_minor) <span class="sc">+</span> <span class="fu">log1p</span>(art_dist) <span class="sc">+</span></span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">log1p</span>(bus_count) <span class="sc">+</span> <span class="fu">log1p</span>(bus_dist) <span class="sc">+</span></span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">log</span>(light_nn3) <span class="sc">+</span> <span class="fu">log1p</span>(light_count) <span class="sc">+</span> <span class="fu">log1p</span>(day_ped_lag1)<span class="sc">:</span><span class="fu">log</span>(light_nn3) <span class="sc">+</span></span>
+<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a>  pct_noveh <span class="sc">+</span> pct_night_commute <span class="sc">+</span> <span class="fu">log1p</span>(pop_dens) <span class="sc">+</span> acs_missing</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+<section id="fit-models" class="level3">
+<h3 class="anchored" data-anchor-id="fit-models">Fit models</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>models <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">hist   =</span> <span class="fu">glm</span>(f_hist,   <span class="at">family =</span> poisson, <span class="at">data =</span> train),</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>               <span class="at">street =</span> <span class="fu">glm</span>(f_street, <span class="at">family =</span> poisson, <span class="at">data =</span> train),</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>               <span class="at">light  =</span> <span class="fu">glm</span>(f_light,  <span class="at">family =</span> poisson, <span class="at">data =</span> train),</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>               <span class="at">lean   =</span> <span class="fu">glm</span>(f_lean,   <span class="at">family =</span> poisson, <span class="at">data =</span> train),</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>               <span class="at">full   =</span> <span class="fu">glm</span>(f_full,   <span class="at">family =</span> poisson, <span class="at">data =</span> train))</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>f_final <span class="ot">&lt;-</span> f_lean</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>m_pois  <span class="ot">&lt;-</span> models<span class="sc">$</span>lean                           <span class="co"># FINAL model</span></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>m_ols   <span class="ot">&lt;-</span> <span class="fu">lm</span>(f_final, <span class="at">data =</span> train)            <span class="co"># the OLS version you "tried and dropped"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+<section id="final-model-summary-pseudo-r2" class="level3">
+<h3 class="anchored" data-anchor-id="final-model-summary-pseudo-r2">Final model summary (pseudo-<span class="math inline">\(R^2\)</span>)</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(m_pois)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+glm(formula = f_lean, family = poisson, data = train)
+
+Coefficients:
+                                   Estimate Std. Error z value Pr(&gt;|z|)    
+(Intercept)                         1.64534    0.61098   2.693 0.007082 ** 
+dark_ped_prior_mean                 0.06730    0.05262   1.279 0.200931    
+log(dark_ped_nn3)                  -0.51686    0.06617  -7.810 5.70e-15 ***
+log1p(day_ped_lag1)                -1.89607    0.57019  -3.325 0.000883 ***
+log1p(all_crash_lag1)               0.59548    0.05421  10.985  &lt; 2e-16 ***
+log1p(art_ft)                       0.07713    0.01750   4.407 1.05e-05 ***
+log1p(bus_count)                    0.34865    0.04070   8.566  &lt; 2e-16 ***
+log(light_nn3)                     -0.42210    0.06990  -6.039 1.55e-09 ***
+pct_noveh                           0.58007    0.21168   2.740 0.006138 ** 
+log1p(day_ped_lag1):log(light_nn3)  0.47379    0.12929   3.664 0.000248 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+(Dispersion parameter for poisson family taken to be 1)
+
+    Null deviance: 6119  on 12674  degrees of freedom
+Residual deviance: 3913  on 12665  degrees of freedom
+AIC: 5867.2
+
+Number of Fisher Scoring iterations: 6</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">exp</span>(<span class="fu">coef</span>(m_pois))                               <span class="co"># rate ratios</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>                       (Intercept)                dark_ped_prior_mean 
+                         5.1827940                          1.0696116 
+                 log(dark_ped_nn3)                log1p(day_ped_lag1) 
+                         0.5963931                          0.1501581 
+             log1p(all_crash_lag1)                      log1p(art_ft) 
+                         1.8139033                          1.0801803 
+                  log1p(bus_count)                     log(light_nn3) 
+                         1.4171516                          0.6556653 
+                         pct_noveh log1p(day_ped_lag1):log(light_nn3) 
+                         1.7861651                          1.6060766 </code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">residuals</span>(m_pois, <span class="at">type =</span> <span class="st">"pearson"</span>)<span class="sc">^</span><span class="dv">2</span>) <span class="sc">/</span> <span class="fu">df.residual</span>(m_pois)   <span class="co"># overdispersion</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.7825761</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span> <span class="sc">-</span> m_pois<span class="sc">$</span>deviance <span class="sc">/</span> m_pois<span class="sc">$</span>null.deviance    <span class="co"># deviance explained (pseudo-R2)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.3605117</code></pre>
+</div>
+</div>
+</section>
+</section>
+</section>
+<section id="evaluating-the-model" class="level1">
+<h1>Evaluating the Model</h1>
+<section id="evaluation-on-2024" class="level2">
+<h2 class="anchored" data-anchor-id="evaluation-on-2024">9. Evaluation on 2024</h2>
+<p>2024 is the held out temporal set. We judged the model on how well it would guide a real budget</p>
+<section id="predictions" class="level3">
+<h3 class="anchored" data-anchor-id="predictions">Predictions</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>capture <span class="ot">&lt;-</span> <span class="cf">function</span>(pred, actual, <span class="at">top =</span> <span class="fl">0.05</span>) {</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  n   <span class="ot">&lt;-</span> <span class="fu">ceiling</span>(<span class="fu">length</span>(pred) <span class="sc">*</span> top)</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>  idx <span class="ot">&lt;-</span> <span class="fu">order</span>(pred, <span class="at">decreasing =</span> <span class="cn">TRUE</span>)[<span class="dv">1</span><span class="sc">:</span>n]</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(actual[idx]) <span class="sc">/</span> <span class="fu">sum</span>(actual)</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (nm <span class="cf">in</span> <span class="fu">names</span>(models)) {</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>  test[[<span class="fu">paste0</span>(<span class="st">"pred_"</span>, nm)]] <span class="ot">&lt;-</span> <span class="fu">predict</span>(models[[nm]], test, <span class="at">type =</span> <span class="st">"response"</span>)</span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a>test <span class="ot">&lt;-</span> test <span class="sc">|&gt;</span></span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">pred_naive =</span> dark_ped_prior_mean,      <span class="co"># past-hotspot approach</span></span>
+<span id="cb34-12"><a href="#cb34-12" aria-hidden="true" tabindex="-1"></a>         <span class="at">pred_ols   =</span> <span class="fu">predict</span>(m_ols, test),</span>
+<span id="cb34-13"><a href="#cb34-13" aria-hidden="true" tabindex="-1"></a>         <span class="at">pred_pois  =</span> pred_lean)                <span class="co"># final model, used by the sections below</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+<section id="model-comparison" class="level3">
+<h3 class="anchored" data-anchor-id="model-comparison">Model comparison</h3>
+<p>The capture rate in the top 2% and 5% are included to measure resource allocation under a city budget</p>
+<p>If the city acted on the model’s highest ranked cells, how many of next year’s crashes would actually happen there?</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>nohist <span class="ot">&lt;-</span> test<span class="sc">$</span>dark_ped_prior_mean <span class="sc">==</span> <span class="dv">0</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>comparison <span class="ot">&lt;-</span> <span class="fu">map_dfr</span>(<span class="fu">c</span>(<span class="fu">names</span>(models), <span class="st">"naive"</span>), <span class="cf">function</span>(nm) {</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  p <span class="ot">&lt;-</span> test[[<span class="fu">paste0</span>(<span class="st">"pred_"</span>, nm)]]</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">model        =</span> nm,</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>         <span class="at">AIC          =</span> <span class="cf">if</span> (nm <span class="sc">==</span> <span class="st">"naive"</span>) <span class="cn">NA_real_</span> <span class="cf">else</span> <span class="fu">AIC</span>(models[[nm]]),</span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>         <span class="at">MAE          =</span> <span class="fu">mean</span>(<span class="fu">abs</span>(test<span class="sc">$</span>dark_ped <span class="sc">-</span> p)),</span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>         <span class="at">RMSE         =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((test<span class="sc">$</span>dark_ped <span class="sc">-</span> p)<span class="sc">^</span><span class="dv">2</span>)),</span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>         <span class="at">cap_2        =</span> <span class="fu">capture</span>(p, test<span class="sc">$</span>dark_ped, <span class="fl">0.02</span>),</span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a>         <span class="at">cap_5        =</span> <span class="fu">capture</span>(p, test<span class="sc">$</span>dark_ped, <span class="fl">0.05</span>),</span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>         <span class="at">cap_10       =</span> <span class="fu">capture</span>(p, test<span class="sc">$</span>dark_ped, <span class="fl">0.10</span>),</span>
+<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a>         <span class="at">cap_5_nohist =</span> <span class="fu">capture</span>(p[nohist], test<span class="sc">$</span>dark_ped[nohist], <span class="fl">0.05</span>))</span>
+<span id="cb35-13"><a href="#cb35-13" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb35-14"><a href="#cb35-14" aria-hidden="true" tabindex="-1"></a>comparison <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">where</span>(is.numeric), <span class="sc">~</span> <span class="fu">round</span>(.x, <span class="dv">3</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 8
+  model    AIC   MAE  RMSE cap_2 cap_5 cap_10 cap_5_nohist
+  &lt;chr&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;        &lt;dbl&gt;
+1 hist   6093. 0.139 0.333 0.149 0.306  0.473        0.272
+2 street 5912. 0.138 0.331 0.147 0.299  0.512        0.272
+3 light  5873. 0.138 0.331 0.157 0.296  0.48         0.299
+4 lean   5867. 0.138 0.33  0.154 0.291  0.502        0.279
+5 full   5849. 0.137 0.33  0.167 0.306  0.517        0.299
+6 naive    NA  0.138 0.367 0.132 0.279  0.413        0.007</code></pre>
+</div>
+</div>
+<p>The different percentages stand for different possible budgets:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Budget</th>
+<th>Cells</th>
+<th>Area</th>
+<th>Lean model</th>
+<th>Past hotspots</th>
+<th>Random</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2%</td>
+<td>~85</td>
+<td>~3 sq mi</td>
+<td>15.4%</td>
+<td>13.2%</td>
+<td>~2%</td>
+</tr>
+<tr class="even">
+<td>5%</td>
+<td>~212</td>
+<td>~7.6 sq mi</td>
+<td>29.1%</td>
+<td>27.9%</td>
+<td>~5%</td>
+</tr>
+<tr class="odd">
+<td>10%</td>
+<td>~423</td>
+<td>~15 sq mi</td>
+<td>50.2%</td>
+<td>41.3%</td>
+<td>~10%</td>
+</tr>
+</tbody>
+</table>
+<p>At a budget of 10% highest cells, the model captures over half of the crashes, better than a model focusing on just the past hotspots and a completely random model.</p>
+</section>
+<section id="ols-check-and-predicted-vs.-actual-totals" class="level3">
+<h3 class="anchored" data-anchor-id="ols-check-and-predicted-vs.-actual-totals">OLS check and predicted vs.&nbsp;actual totals</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(test<span class="sc">$</span>pred_ols <span class="sc">&lt;</span> <span class="dv">0</span>)                          <span class="co"># negative predictions from OLS</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1402</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(test<span class="sc">$</span>pred_pois); <span class="fu">sum</span>(test<span class="sc">$</span>dark_ped)         <span class="co"># predicted vs actual 2024 total</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 364.8357</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 402</code></pre>
+</div>
+</div>
+</section>
+</section>
+<section id="predicted-vs.-actual-2024" class="level2">
+<h2 class="anchored" data-anchor-id="predicted-vs.-actual-2024">10. Predicted vs.&nbsp;Actual 2024</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>test_sf <span class="ot">&lt;-</span> fishnet <span class="sc">|&gt;</span> <span class="fu">inner_join</span>(test, <span class="at">by =</span> <span class="st">"cell_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">error =</span> dark_ped <span class="sc">-</span> pred_pois)            <span class="co"># &gt; 0 = under-predicted</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>pred_map <span class="ot">&lt;-</span> test_sf <span class="sc">|&gt;</span></span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="at">Actual =</span> dark_ped, <span class="at">Predicted =</span> pred_pois) <span class="sc">|&gt;</span></span>
+<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="fu">c</span>(Actual, Predicted)) <span class="sc">|&gt;</span></span>
+<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>() <span class="sc">+</span></span>
+<span id="cb42-8"><a href="#cb42-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_sf</span>(<span class="fu">aes</span>(<span class="at">fill =</span> value), <span class="at">color =</span> <span class="cn">NA</span>) <span class="sc">+</span></span>
+<span id="cb42-9"><a href="#cb42-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_viridis_c</span>(<span class="at">option =</span> <span class="st">"magma"</span>, <span class="at">trans =</span> <span class="st">"sqrt"</span>) <span class="sc">+</span></span>
+<span id="cb42-10"><a href="#cb42-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> name) <span class="sc">+</span></span>
+<span id="cb42-11"><a href="#cb42-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"Pedestrian crashes after dark per cell, 2024"</span>, <span class="at">fill =</span> <span class="st">"Crashes"</span>) <span class="sc">+</span></span>
+<span id="cb42-12"><a href="#cb42-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_void</span>()</span>
+<span id="cb42-13"><a href="#cb42-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-14"><a href="#cb42-14" aria-hidden="true" tabindex="-1"></a>pred_map</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalModel_files/figure-html/unnamed-chunk-19-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>This side-by-side figure shows that the model reproduces the main geography of 2024 dark pedestrian crashes with high-risk areas being in the same general parts of the city. It is less precise at the level of individual cells, which is why we recommend using it for prioritization rather than point forecasts</p>
+</section>
+<section id="spatial-cross-validation" class="level2">
+<h2 class="anchored" data-anchor-id="spatial-cross-validation">11. Spatial Cross-Validation</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Leave one ~1-mile tile out (final model, training years)</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>logo <span class="ot">&lt;-</span> <span class="fu">map_dfr</span>(<span class="fu">unique</span>(train<span class="sc">$</span>tile_id), <span class="cf">function</span>(t) {</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>  fit <span class="ot">&lt;-</span> <span class="fu">glm</span>(f_final, <span class="at">family =</span> poisson, <span class="at">data =</span> <span class="fu">filter</span>(train, tile_id <span class="sc">!=</span> t))</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>  ho  <span class="ot">&lt;-</span> <span class="fu">filter</span>(train, tile_id <span class="sc">==</span> t)</span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">tile_id =</span> t,</span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>         <span class="at">MAE =</span> <span class="fu">mean</span>(<span class="fu">abs</span>(ho<span class="sc">$</span>dark_ped <span class="sc">-</span> <span class="fu">predict</span>(fit, ho, <span class="at">type =</span> <span class="st">"response"</span>))),</span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a>         <span class="at">mean_actual =</span> <span class="fu">mean</span>(ho<span class="sc">$</span>dark_ped))</span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(logo<span class="sc">$</span>MAE)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+0.00123 0.01388 0.05841 0.11058 0.18257 0.54947 </code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(logo, <span class="fu">aes</span>(mean_actual, MAE)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"Spatial CV: error vs. crash level by tile"</span>) <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalModel_files/figure-html/unnamed-chunk-20-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The graph above shows that the model generalizes evenly to places it hasn’t seen.</p>
+</section>
+<section id="morans-i-on-2024-errors" class="level2">
+<h2 class="anchored" data-anchor-id="morans-i-on-2024-errors">12. Moran’s <span class="math inline">\(I\)</span> on 2024 Errors</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>lw <span class="ot">&lt;-</span> <span class="fu">nb2listw</span>(<span class="fu">poly2nb</span>(test_sf, <span class="at">queen =</span> <span class="cn">TRUE</span>), <span class="at">style =</span> <span class="st">"W"</span>, <span class="at">zero.policy =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a><span class="fu">moran.test</span>(test_sf<span class="sc">$</span>error, lw, <span class="at">zero.policy =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    Moran I test under randomisation
+
+data:  test_sf$error  
+weights: lw    
+
+Moran I statistic standard deviate = 1.0807, p-value = 0.1399
+alternative hypothesis: greater
+sample estimates:
+Moran I statistic       Expectation          Variance 
+     8.249547e-03     -2.367424e-04      6.166374e-05 </code></pre>
+</div>
+</div>
+<p>Based on this, it looks like our errors are <strong>not</strong> spatially autocorrelated</p>
+</section>
+<section id="who-wins-and-who-loses" class="level2">
+<h2 class="anchored" data-anchor-id="who-wins-and-who-loses">13. Who Wins and Who Loses</h2>
+<p>Because the model would be used to direct public resources, we checked who would benefit from this. For groups defined by income, race, lighting, and crash history, we compared each group’s share of actual crashes with its share of top-ranked cells and measured prediction errors</p>
+<section id="group-assignments" class="level3">
+<h3 class="anchored" data-anchor-id="group-assignments">Group assignments</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>top_cells <span class="ot">&lt;-</span> <span class="fu">order</span>(test<span class="sc">$</span>pred_pois, <span class="at">decreasing =</span> <span class="cn">TRUE</span>)[<span class="dv">1</span><span class="sc">:</span><span class="fu">ceiling</span>(<span class="fu">nrow</span>(test) <span class="sc">*</span> <span class="fl">0.05</span>)]</span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>fairness <span class="ot">&lt;-</span> test <span class="sc">|&gt;</span></span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">in_top      =</span> <span class="fu">row_number</span>() <span class="sc">%in%</span> top_cells,</span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>         <span class="at">inc_tercile =</span> <span class="fu">ntile</span>(med_inc, <span class="dv">3</span>),</span>
+<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a>         <span class="at">inc_group   =</span> <span class="fu">case_when</span>(inc_tercile <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">"1 Low income"</span>,</span>
+<span id="cb48-7"><a href="#cb48-7" aria-hidden="true" tabindex="-1"></a>                                 inc_tercile <span class="sc">==</span> <span class="dv">2</span> <span class="sc">~</span> <span class="st">"2 Middle income"</span>,</span>
+<span id="cb48-8"><a href="#cb48-8" aria-hidden="true" tabindex="-1"></a>                                 inc_tercile <span class="sc">==</span> <span class="dv">3</span> <span class="sc">~</span> <span class="st">"3 High income"</span>),</span>
+<span id="cb48-9"><a href="#cb48-9" aria-hidden="true" tabindex="-1"></a>         <span class="at">race_group  =</span> <span class="fu">if_else</span>(pct_nonwhite <span class="sc">&gt;</span> <span class="fl">0.5</span>, <span class="st">"Majority non-white"</span>, <span class="st">"Majority white"</span>),</span>
+<span id="cb48-10"><a href="#cb48-10" aria-hidden="true" tabindex="-1"></a>         <span class="at">light_group =</span> <span class="fu">ntile</span>(<span class="sc">-</span>light_nn3, <span class="dv">4</span>),    <span class="co"># 1 = farthest from lights, 4 = closest</span></span>
+<span id="cb48-11"><a href="#cb48-11" aria-hidden="true" tabindex="-1"></a>         <span class="at">history     =</span> <span class="fu">if_else</span>(dark_ped_prior_mean <span class="sc">&gt;</span> <span class="dv">0</span>, <span class="st">"Prior dark ped crashes"</span>, <span class="st">"No prior history"</span>))</span>
+<span id="cb48-12"><a href="#cb48-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb48-13"><a href="#cb48-13" aria-hidden="true" tabindex="-1"></a>summarise_group <span class="ot">&lt;-</span> <span class="cf">function</span>(df, grp) {</span>
+<span id="cb48-14"><a href="#cb48-14" aria-hidden="true" tabindex="-1"></a>  df <span class="sc">|&gt;</span></span>
+<span id="cb48-15"><a href="#cb48-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">group_by</span>({{ grp }}) <span class="sc">|&gt;</span></span>
+<span id="cb48-16"><a href="#cb48-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(<span class="at">cells           =</span> <span class="fu">n</span>(),</span>
+<span id="cb48-17"><a href="#cb48-17" aria-hidden="true" tabindex="-1"></a>              <span class="at">share_crashes   =</span> <span class="fu">sum</span>(dark_ped) <span class="sc">/</span> <span class="fu">sum</span>(df<span class="sc">$</span>dark_ped),</span>
+<span id="cb48-18"><a href="#cb48-18" aria-hidden="true" tabindex="-1"></a>              <span class="at">share_top_cells =</span> <span class="fu">sum</span>(in_top) <span class="sc">/</span> <span class="fu">length</span>(top_cells),</span>
+<span id="cb48-19"><a href="#cb48-19" aria-hidden="true" tabindex="-1"></a>              <span class="at">mean_error      =</span> <span class="fu">mean</span>(dark_ped <span class="sc">-</span> pred_pois),   <span class="co"># &gt; 0 = under-predicted</span></span>
+<span id="cb48-20"><a href="#cb48-20" aria-hidden="true" tabindex="-1"></a>              <span class="at">MAE             =</span> <span class="fu">mean</span>(<span class="fu">abs</span>(dark_ped <span class="sc">-</span> pred_pois)))</span>
+<span id="cb48-21"><a href="#cb48-21" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+<section id="results-by-group" class="level3">
+<h3 class="anchored" data-anchor-id="results-by-group">Results by group</h3>
+<div class="tabset-margin-container"></div><div class="panel-tabset">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">By income</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">By race</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-3-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-3" role="tab" aria-controls="tabset-1-3" aria-selected="false" href="">By lighting</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-4-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-4" role="tab" aria-controls="tabset-1-4" aria-selected="false" href="">By crash history</a></li></ul>
+<div class="tab-content">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summarise_group</span>(fairness, inc_group)     <span class="co"># NA row = tracts with no income estimate</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 6
+  inc_group       cells share_crashes share_top_cells mean_error    MAE
+  &lt;chr&gt;           &lt;int&gt;         &lt;dbl&gt;           &lt;dbl&gt;      &lt;dbl&gt;  &lt;dbl&gt;
+1 1 Low income     1116        0.535           0.637     0.0240  0.258 
+2 2 Middle income  1115        0.216           0.151     0.00550 0.119 
+3 3 High income    1115        0.184           0.165     0.00249 0.106 
+4 &lt;NA&gt;              879        0.0647          0.0472    0.00168 0.0497</code></pre>
+</div>
+</div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summarise_group</span>(fairness, race_group)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 6
+  race_group         cells share_crashes share_top_cells mean_error    MAE
+  &lt;chr&gt;              &lt;int&gt;         &lt;dbl&gt;           &lt;dbl&gt;      &lt;dbl&gt;  &lt;dbl&gt;
+1 Majority non-white  1867        0.734           0.745     0.0227  0.218 
+2 Majority white      1661        0.231           0.241    -0.00376 0.0903
+3 &lt;NA&gt;                 697        0.0348          0.0142    0.00154 0.0359</code></pre>
+</div>
+</div>
+</div>
+<div id="tabset-1-3" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-3-tab">
+<ul>
+<li>1 = farthest from lights</li>
+<li>4 = closest to lights</li>
+</ul>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summarise_group</span>(fairness, light_group)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 6
+  light_group cells share_crashes share_top_cells mean_error     MAE
+        &lt;int&gt; &lt;int&gt;         &lt;dbl&gt;           &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;
+1           1  1057       0.00746          0        -0.00310 0.00865
+2           2  1056       0.147            0.0755    0.00610 0.0898 
+3           3  1056       0.308            0.25      0.0157  0.175  
+4           4  1056       0.537            0.675     0.0165  0.278  </code></pre>
+</div>
+</div>
+</div>
+<div id="tabset-1-4" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-4-tab">
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summarise_group</span>(fairness, history)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 6
+  history                cells share_crashes share_top_cells mean_error    MAE
+  &lt;chr&gt;                  &lt;int&gt;         &lt;dbl&gt;           &lt;dbl&gt;      &lt;dbl&gt;  &lt;dbl&gt;
+1 No prior history        3347         0.366           0.146   0.000712 0.0763
+2 Prior dark ped crashes   878         0.634           0.854   0.0396   0.372 </code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="error-map" class="level3">
+<h3 class="anchored" data-anchor-id="error-map">Error map</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(test_sf) <span class="sc">+</span></span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_sf</span>(<span class="fu">aes</span>(<span class="at">fill =</span> error), <span class="at">color =</span> <span class="cn">NA</span>) <span class="sc">+</span></span>
+<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_gradient2</span>(<span class="at">low =</span> <span class="st">"#2166ac"</span>, <span class="at">mid =</span> <span class="st">"grey95"</span>, <span class="at">high =</span> <span class="st">"#b2182b"</span>) <span class="sc">+</span></span>
+<span id="cb57-4"><a href="#cb57-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"2024 errors (red = model under-predicted)"</span>, <span class="at">fill =</span> <span class="st">"Actual - predicted"</span>) <span class="sc">+</span></span>
+<span id="cb57-5"><a href="#cb57-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_void</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalModel_files/figure-html/unnamed-chunk-27-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>From this figure, the under-predicted areas shown in red on the error map are where the model is most likely to miss a need.</p>
+</section>
+</section>
+</section>
+<section id="limitations-safeguards" class="level1">
+<h1>Limitations &amp; Safeguards</h1>
+<p>Our project is not without limitations. First, the dataset of reported crashes does not include near misses and unreported crashes. As such, places where crashes are more likely to be reported and recorded may appear riskier than they are. Second, the model’s short training window of 2021 to 2023 may not hold up through changes in travel decisions, street design, or enforcement patterns. Lastly, the advantage over looking at past hotspots is modest at best for small budgets.</p>
+<p>For safeguards, we ensured that there was no data leakage by separating the training and validation data by the year. As the training data did not use 2024 data, the test results reflect the actual forecasting conditions. We also used spatial cross-validation to hold out one-mile tiles at a time to demonstrate how the model did not depend on memorizing particular neighborhoods.</p>
+</section>
+<section id="group-statement" class="level1">
+<h1>Group Statement</h1>
+<section id="michael" class="level3">
+<h3 class="anchored" data-anchor-id="michael">Michael</h3>
+<p>I contributed to the data gathering and code</p>
+</section>
+<section id="isaac" class="level3">
+<h3 class="anchored" data-anchor-id="isaac">Isaac</h3>
+<p>I contributed to the executive summary, quarto write-up, and wrote the slides</p>
+</section>
+<section id="nathan" class="level3">
+<h3 class="anchored" data-anchor-id="nathan">Nathan</h3>
+<p>I did data gathering and wrote the slides</p>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
